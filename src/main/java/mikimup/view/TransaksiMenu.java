@@ -28,9 +28,6 @@ public class TransaksiMenu extends javax.swing.JFrame {
     private DefaultTableModel modelSementara;
     private List<Product> listProduk;
 
-    /**
-     * Creates new form TransaksiMenu
-     */
     public TransaksiMenu() {
         initComponents();
         txtId.setEditable(false);
@@ -59,13 +56,27 @@ public class TransaksiMenu extends javax.swing.JFrame {
 
     private void loadComboProduk() {
         cbNamaProduk.removeAllItems();
-        listProduk = productController.getAllProducts();
-        if (listProduk != null && !listProduk.isEmpty()) {
-            for (Product p : listProduk) {
-                cbNamaProduk.addItem(p.getNamaProduct());
+        mikimup.api.ProductApiClient apiClient = new mikimup.api.ProductApiClient();
+
+        new Thread(() -> {
+            try {
+                List<Product> hasil = apiClient.getAllProducts();
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    listProduk = hasil;
+                    cbNamaProduk.removeAllItems();
+                    if (listProduk != null && !listProduk.isEmpty()) {
+                        for (Product p : listProduk) {
+                            cbNamaProduk.addItem(p.getNamaProduct());
+                        }
+                        updateDetailProdukSelected();
+                    }
+                });
+            } catch (Exception ex) {
+                javax.swing.SwingUtilities.invokeLater(()
+                        -> JOptionPane.showMessageDialog(this, "Gagal memuat produk dari API: " + ex.getMessage())
+                );
             }
-            updateDetailProdukSelected();
-        }
+        }).start();
     }
 
     private void updateDetailProdukSelected() {

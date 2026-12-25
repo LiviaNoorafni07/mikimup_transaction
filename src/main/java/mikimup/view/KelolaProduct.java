@@ -51,22 +51,34 @@ public class KelolaProduct extends javax.swing.JFrame {
 
     private void loadDataTableProduct() {
         tableModel.setRowCount(0);
-        List<Product> daftarProduct = Pcontroller.getAllProducts();
+        mikimup.api.ProductApiClient apiClient = new mikimup.api.ProductApiClient();
 
-        for (Product p : daftarProduct) {
-            Stok s = Scontroller.getStokByProductId(p.getIdProduct());
-            int jumlahStok = (s != null) ? s.getJumlah() : 0;
-            String statusStok = (s != null) ? s.getStatus() : "habis";
-            Object[] baris = {
-                p.getIdProduct(),
-                p.getNamaProduct(),
-                p.getHarga(),
-                p.getKategori(),
-                jumlahStok,
-                statusStok
-            };
-            tableModel.addRow(baris);
-        }
+        new Thread(() -> {
+            try {
+                List<Product> daftarProduct = apiClient.getAllProducts();
+                javax.swing.SwingUtilities.invokeLater(() -> {
+                    tableModel.setRowCount(0);
+                    for (Product p : daftarProduct) {
+                        Stok s = Scontroller.getStokByProductId(p.getIdProduct());
+                        int jumlahStok = (s != null) ? s.getJumlah() : 0;
+                        String statusStok = (s != null) ? s.getStatus() : "habis";
+                        Object[] baris = {
+                            p.getIdProduct(),
+                            p.getNamaProduct(),
+                            p.getHarga(),
+                            p.getKategori(),
+                            jumlahStok,
+                            statusStok
+                        };
+                        tableModel.addRow(baris);
+                    }
+                });
+            } catch (Exception ex) {
+                javax.swing.SwingUtilities.invokeLater(()
+                        -> JOptionPane.showMessageDialog(this, "Gagal memuat produk dari API: " + ex.getMessage())
+                );
+            }
+        }).start();
     }
 
     /**
