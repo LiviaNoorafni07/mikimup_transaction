@@ -17,6 +17,8 @@ import mikimup.model.TransactionDetail;
  */
 public class RiwayatTransaksi extends javax.swing.JFrame {
 
+    private final java.util.Map<Integer, String> productNameMap = new java.util.HashMap<>();
+    private final mikimup.api.ProductApiClient productApi = new mikimup.api.ProductApiClient();
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(RiwayatTransaksi.class.getName());
     private TransaksiController transController;
     private TransaksiDetailController detailController;
@@ -30,7 +32,19 @@ public class RiwayatTransaksi extends javax.swing.JFrame {
         initComponents();
         transController = new TransaksiController();
         initTableModels();
+        loadProductCache();
         loadDataTransaksi();
+    }
+
+    private void loadProductCache() {
+        productNameMap.clear();
+        try {
+            for (mikimup.model.Product p : productApi.getAllProducts()) {
+                productNameMap.put(p.getIdProduct(), p.getNamaProduct()); // ganti ke getNama() / getName() jika beda
+            }
+        } catch (Exception e) {
+            logger.warning("Gagal load cache produk: " + e.getMessage());
+        }
     }
 
     private void initTableModels() {
@@ -63,10 +77,14 @@ public class RiwayatTransaksi extends javax.swing.JFrame {
         modelDetail.setRowCount(0);
         List<TransactionDetail> list = transController.getDetailByTransactionId(idTransaction);
         for (TransactionDetail d : list) {
+            String namaProduk = d.getNamaProduct();
+            if (namaProduk == null || namaProduk.isBlank()) {
+                namaProduk = productNameMap.getOrDefault(d.getIdProduct(), "-");
+            }
             Object[] baris = {
                 d.getIdDetail(),
                 d.getIdProduct(),
-                d.getNamaProduct(),
+                namaProduk,
                 d.getJumlah(),
                 d.getSubtotal()
             };

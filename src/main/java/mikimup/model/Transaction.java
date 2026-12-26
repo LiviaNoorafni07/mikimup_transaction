@@ -1,29 +1,26 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package mikimup.model;
 
-import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
-/**
- *
- * @author USER
- */
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Transaction {
 
     private int idTransaction;
     private Date tanggal;
+
+    @JsonAlias({"totalHarga", "totalharga"})
     private double totalharga;
+
     private String status;
-    private List<TransactionDetail> details = new ArrayList();
+    private List<TransactionDetail> details = new ArrayList<>();
 
     public Transaction() {
     }
 
-    //Construct Product READ
     public Transaction(int idTransaction, Date tanggal, double totalharga, String status) {
         this.idTransaction = idTransaction;
         this.tanggal = tanggal;
@@ -36,7 +33,6 @@ public class Transaction {
         this.status = status;
     }
 
-    //Get dan setter
     public int getIdTransaction() {
         return idTransaction;
     }
@@ -61,10 +57,6 @@ public class Transaction {
         this.idTransaction = idTransaction;
     }
 
-    public void getStatus(String status) {
-        this.status = status;
-    }
-
     public void setStatus(String status) {
         this.status = status;
     }
@@ -74,7 +66,7 @@ public class Transaction {
     }
 
     public void setDetails(List<TransactionDetail> details) {
-        this.details = details;
+        this.details = details == null ? new ArrayList<>() : details;
     }
 
     public void addDetail(TransactionDetail detail) {

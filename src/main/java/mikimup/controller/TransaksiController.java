@@ -1,68 +1,53 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package mikimup.controller;
 
+import java.util.Collections;
+import java.util.List;
+import mikimup.api.TransactionApiClient;
+import mikimup.model.PaymentStrategy;
 import mikimup.model.Transaction;
 import mikimup.model.TransactionDetail;
-import mikimup.model.PaymentStrategy;
-import mikimup.repository.TransactionRepository;
-import mikimup.repository.TransactionDetailRepository;
-import mikimup.repository.TransactionRepositoryImpl;
-import mikimup.repository.TransactionDetailRepositoryImpl;
 
-import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
-import mikimup.database.Database;
-import mikimup.model.Product;
-
-/**
- *
- * @author USER
- */
 public class TransaksiController {
 
-    private Database db;
-    private final TransactionRepository transactionRepo;
-    private final TransactionDetailRepository detailRepo;
-    private final StokController stokController;
+    private final TransactionApiClient apiClient;
 
     public TransaksiController() {
-        this.transactionRepo = new TransactionRepositoryImpl();
-        this.detailRepo = new TransactionDetailRepositoryImpl();
-        this.stokController = new StokController();
+        this.apiClient = new TransactionApiClient();
     }
 
-    public TransaksiController(TransactionRepository tRepo, TransactionDetailRepository dRepo, StokController sController) {
-        this.transactionRepo = tRepo;
-        this.detailRepo = dRepo;
-        this.stokController = sController;
+    public TransaksiController(TransactionApiClient apiClient) {
+        this.apiClient = apiClient;
     }
 
-    // Menampilkan tabel product (siREAD)
     public List<Transaction> getAllTransactions() {
-        return transactionRepo.findAll();
+        try {
+            return apiClient.getAllTransactions();
+        } catch (Exception e) {
+            System.out.println("Error ambil transaksi: " + e.getMessage());
+            return Collections.emptyList();
+        }
     }
 
     public List<TransactionDetail> getDetailByTransactionId(int idTransaction) {
-        return detailRepo.findByTransactionId(idTransaction);
+        for (Transaction tx : getAllTransactions()) {
+            if (tx.getIdTransaction() == idTransaction) {
+                return tx.getDetails();
+            }
+        }
+        return Collections.emptyList();
     }
 
     public boolean simpanTransaksi(Transaction transaction) {
-        int idTx = transactionRepo.saveMaster(transaction);
-        if (idTx == -1) {
+        try {
+            Transaction created = apiClient.createTransaction(transaction.getDetails());
+            transaction.setIdTransaction(created.getIdTransaction());
+            transaction.setStatus(created.getStatus());
+            transaction.setTotalharga(created.getTotalharga());
+            return true;
+        } catch (Exception e) {
+            System.out.println("Error simpan transaksi: " + e.getMessage());
             return false;
         }
-
-        for (TransactionDetail item : transaction.getDetails()) {
-            boolean detailBerhasil = detailRepo.saveDetail(idTx, item);
-            if (detailBerhasil) {
-                stokController.kurangiStok(item.getIdProduct(), item.getJumlah());
-            }
-        }
-        return true;
     }
 
     public String prosesTransaksi(Transaction transaction, double jumlahBayar, PaymentStrategy strategy) {
@@ -74,18 +59,18 @@ public class TransaksiController {
             return strategy.getPesan();
         }
 
-        int idTx = transactionRepo.saveMaster(transaction);
-        if (idTx == -1) {
-            return "Gagal menyimpan header transaksi ke database!";
-        }
+        try {
+            Transaction created = apiClient.createTransaction(transaction.getDetails());
+            Transaction confirmed = apiClient.confirmPayment(created.getIdTransaction());
 
-        for (TransactionDetail item : transaction.getDetails()) {
-            boolean detailBerhasil = detailRepo.saveDetail(idTx, item);
-            if (detailBerhasil) {
-                stokController.kurangiStok(item.getIdProduct(), item.getJumlah());
-            }
-        }
+            transaction.setIdTransaction(confirmed.getIdTransaction());
+            transaction.setStatus(confirmed.getStatus());
+            transaction.setTotalharga(confirmed.getTotalharga());
+            transaction.setDetails(confirmed.getDetails());
 
-        return "SUCCESS:" + strategy.getPesan();
+            return "SUCCESS:" + strategy.getPesan();
+        } catch (Exception e) {
+            return "Gagal memproses transaksi ke server: " + e.getMessage();
+        }
     }
 }
