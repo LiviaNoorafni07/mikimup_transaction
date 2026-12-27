@@ -20,34 +20,13 @@ import java.sql.SQLException;
  */
 public class TransaksiDetailController {
 
-    private Database db;
+    private final TransaksiController transaksiController;
 
     public TransaksiDetailController() {
-        this.db = new Database();
+        this.transaksiController = new TransaksiController();
     }
 
     public List<TransactionDetail> getDetailByTransactionId(int idTransaction) {
-        List<TransactionDetail> list = new ArrayList<>();
-        db.connect();
-        ResultSet rs = db.view("SELECT * FROM transaction_detail WHERE id_transaction = " + idTransaction);
-        try {
-            if (rs != null) {
-                while (rs.next()) {
-                    TransactionDetail td = new TransactionDetail(
-                            rs.getInt("id_detail"),
-                            rs.getInt("id_transaction"),
-                            rs.getInt("id_product"),
-                            rs.getInt("jumlah"),
-                            rs.getDouble("subtotal")
-                    );
-                    list.add(td);
-                }
-            }
-        } catch (SQLException e) {
-            System.out.println("Yah ada error dalam ambil Data: " + e.getMessage());
-        } finally {
-            db.disconnect();
-        }
-        return list;
+        return transaksiController.getDetailByTransactionId(idTransaction);
     }
 }

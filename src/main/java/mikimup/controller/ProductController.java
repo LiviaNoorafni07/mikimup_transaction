@@ -12,42 +12,27 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+import java.util.Collections;
+import mikimup.api.ProductApiClient;
+
 /**
  *
  * @author USER
  */
 public class ProductController {
 
-    private Database db;
+    private final ProductApiClient apiClient;
 
     public ProductController() {
-        this.db = new Database();
+        this.apiClient = new ProductApiClient();
     }
 
-    // Menampilkan tabel product (siREAD)
     public List<Product> getAllProducts() {
-        List<Product> list = new ArrayList<>();
-        db.connect();
-        ResultSet rs = db.view("SELECT * FROM product");
-
         try {
-            if (rs != null) {
-                while (rs.next()) {
-                    Product p = new Product(
-                            rs.getInt("id_product"),
-                            rs.getString("nama_product"),
-                            rs.getDouble("harga"),
-                            rs.getString("kategori")
-                    );
-                    list.add(p);
-                }
-            }
-        } catch (SQLException e) {
-            System.out.println("Yah ada error dalam ambil Data: " + e.getMessage());
-        } finally {
-            db.disconnect();
+            return apiClient.getAllProducts();
+        } catch (Exception e) {
+            System.out.println("Error ambil produk dari API: " + e.getMessage());
+            return Collections.emptyList();
         }
-
-        return list;
     }
 }

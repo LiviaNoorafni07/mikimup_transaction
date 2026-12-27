@@ -9,6 +9,7 @@ package mikimup.api;
  * @author USER
  */
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,7 +21,12 @@ import mikimup.model.Product;
 public class ProductApiClient {
 
     private final HttpClient client = HttpClient.newHttpClient();
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper;
+
+    public ProductApiClient() {
+        this.mapper = new ObjectMapper();
+        this.mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    }
 
     public List<Product> getAllProducts() throws Exception {
         HttpRequest req = HttpRequest.newBuilder()
